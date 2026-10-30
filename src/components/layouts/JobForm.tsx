@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { ClipLoader } from 'react-spinners';
 import useFetchJob from '../../hooks/useFetchJob';
-import type { Job, JobType, NewJob } from '../../types/job';
+import { salaryLabelSchema, salaryLabels } from '../../lib/schemas';
+import type { Job, JobType, NewJob, SalaryLabel } from '../../types/job';
 
 export interface JobFormProps {
   addJob: (newJob: NewJob) => Promise<void>;
@@ -34,7 +35,7 @@ const JobFormFields = ({
   const [jobDesc, setJobDesc] = useState<string>(
     initialJob?.description ?? ''
   );
-  const [jobSalary, setJobSalary] = useState<string>(
+  const [jobSalary, setJobSalary] = useState<SalaryLabel>(
     initialJob?.salary ?? 'Under $50K'
   );
   const [jobLocation, setJobLocation] = useState<string>(
@@ -168,20 +169,17 @@ const JobFormFields = ({
           name="salary"
           className="border rounded w-full py-2 px-3"
           value={jobSalary}
-          onChange={(e) => setJobSalary(e.target.value)}
+          onChange={(e) => {
+            const result = salaryLabelSchema.safeParse(e.target.value);
+            if (result.success) setJobSalary(result.data);
+          }}
           required
         >
-          <option value="Under $50K">Under $50K</option>
-          <option value="$50K - $60K">$50K - $60K</option>
-          <option value="$60K - $70K">$60K - $70K</option>
-          <option value="$70K - $80K">$70K - $80K</option>
-          <option value="$80K - $90K">$80K - $90K</option>
-          <option value="$90K - $100K">$90K - $100K</option>
-          <option value="$100K - $125K">$100K - $125K</option>
-          <option value="$125K - $150K">$125K - $150K</option>
-          <option value="$150K - $175K">$150K - $175K</option>
-          <option value="$175K - $200K">$175K - $200K</option>
-          <option value="Over $200K">Over $200K</option>
+          {salaryLabels.map((label) => (
+            <option key={label} value={label}>
+              {label}
+            </option>
+          ))}
         </select>
       </div>
 
