@@ -11,13 +11,17 @@ const JobDetails = ({ deleteJob }: JobDetailsProps) => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const { job, isFetching } = useFetchJob(id);
+  const { job, isFetching, error } = useFetchJob(id);
 
   const handleDelete = async () => {
     if (!window.confirm('Delete it Permanently?')) return;
     if (id) {
-      await deleteJob(id);
-      navigate('/jobs');
+      try {
+        await deleteJob(id);
+        navigate('/jobs');
+      } catch {
+        return;
+      }
     }
   };
 
@@ -47,6 +51,14 @@ const JobDetails = ({ deleteJob }: JobDetailsProps) => {
                 aria-label="Loading Spinner"
                 data-testid="loader"
               />
+            ) : error ? (
+              <p className="text-center text-red-700" role="alert">
+                {error === 'request'
+                  ? 'Unable to load this job. Check your connection and try again.'
+                  : error === 'invalid-data'
+                    ? 'This job contains invalid data and cannot be displayed.'
+                    : 'An unexpected error occurred while loading this job.'}
+              </p>
             ) : !job ? (
               <div className="text-center py-12">
                 <h2 className="text-2xl font-bold text-gray-700">Job Not Found</h2>

@@ -5,6 +5,7 @@ import {
   RouterProvider,
 } from 'react-router';
 import { ToastContainer, toast } from 'react-toastify';
+import { ZodError } from 'zod';
 
 import Layout from './Layout';
 import HomePage from './pages/HomePage';
@@ -14,54 +15,100 @@ import JobDetails from './components/layouts/JobDetails';
 import JobForm from './components/layouts/JobForm';
 import NotFoundPage from './pages/NotFoundPage';
 import type { Job, NewJob } from './types/job';
+import { newJobSchema } from './lib/schemas';
+import {
+  newJobToSupabasePayload,
+} from './lib/job-mapping';
+import { supabase } from './lib/supabase';
+import {
+  JobNotFoundError,
+  JobWriteDeniedError,
+  isRowLevelSecurityError,
+} from './lib/job-errors';
 import 'react-toastify/dist/ReactToastify.css';
 
 const App = () => {
-  // Helpers to Add/Update/Delete Job
+  function reportWriteError(action: string, error: unknown): void {
+    console.error(error);
+
+    if (error instanceof ZodError) {
+      toast.error('The job details are invalid and could not be saved.');
+    } else if (error instanceof JobNotFoundError) {
+      toast.error(error.message);
+    } else if (
+      error instanceof JobWriteDeniedError ||
+      isRowLevelSecurityError(error)
+    ) {
+      toast.error(
+        'Job changes are disabled until authenticated access is available.',
+      );
+    } else {
+      toast.error(`${action} failed. Please try again.`);
+    }
+  }
+
   async function addJob(newJob: NewJob): Promise<void> {
     try {
-      const response = await fetch('http://localhost:3000/jobs', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(newJob),
-      });
-      if (!response.ok) throw new Error('Post Request Failed...');
+      const payload = newJobToSupabasePayload(newJob);
+      const { error } = await supabase.from('jobs').insert(payload);
+      if (error) throw error;
       toast.success('New Job added successfully...');
     } catch (err: unknown) {
-      toast.error('Adding New Job Failed...');
-      console.error(err instanceof Error ? err.message : String(err));
+      reportWriteError('Adding the job', err);
+      throw err;
     }
   }
 
   async function deleteJob(id: string): Promise<void> {
     try {
-      const res = await fetch(`http://localhost:3000/jobs/${id}`, {
-        method: 'DELETE',
-      });
-      if (!res.ok) throw new Error('Delete Request Failed...');
+      const { data: existingJob, error: lookupError } = await supabase
+        .from('jobs')
+        .select('id')
+        .eq('id', id)
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+      if (!existingJob) throw new JobNotFoundError();
+
+      const { data, error } = await supabase
+        .from('jobs')
+        .delete()
+        .eq('id', id)
+        .select('id')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new JobWriteDeniedError();
       toast.success('Job Deleted successfully...');
     } catch (err: unknown) {
-      toast.error('Unable to delete this job, try again...');
-      console.error(err instanceof Error ? err.message : String(err));
+      reportWriteError('Deleting the job', err);
+      throw err;
     }
   }
 
   async function editJob(updatedJob: Partial<Job> | NewJob, id: string): Promise<void> {
     try {
-      const response = await fetch(`http://localhost:3000/jobs/${id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(updatedJob),
-      });
-      if (!response.ok) throw new Error('Update Request Failed...');
+      const parsedJob = newJobSchema.parse(updatedJob);
+      const payload = newJobToSupabasePayload(parsedJob);
+
+      const { data: existingJob, error: lookupError } = await supabase
+        .from('jobs')
+        .select('id')
+        .eq('id', id)
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+      if (!existingJob) throw new JobNotFoundError();
+
+      const { data, error } = await supabase
+        .from('jobs')
+        .update(payload)
+        .eq('id', id)
+        .select('id')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new JobWriteDeniedError();
       toast.success('Job updated successfully...');
     } catch (err: unknown) {
-      toast.error('Job updation failed, try again...');
-      console.error(err instanceof Error ? err.message : String(err));
+      reportWriteError('Updating the job', err);
+      throw err;
     }
   }
 

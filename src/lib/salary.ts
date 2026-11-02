@@ -1,5 +1,6 @@
 import { salaryLabels } from './schemas';
 import type { SalaryLabel } from '../types/job';
+import { InvalidJobDataError } from './job-errors';
 
 export interface SalaryBounds {
   min: number;
@@ -30,7 +31,7 @@ export function salaryBoundsToLabel(min: number, max: number | null): SalaryLabe
     if (bounds.min === min && bounds.max === max) return label;
   }
 
-  throw new Error(
+  throw new InvalidJobDataError(
     `Unsupported salary bounds: ${min} to ${max === null ? 'unbounded' : max}`,
   );
 }

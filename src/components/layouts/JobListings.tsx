@@ -9,7 +9,7 @@ export interface JobListingsProps {
 
 const JobListings = ({ onHomePage = false }: JobListingsProps) => {
   // Data fetching via useFetchJobs [custom hook]
-  const { jobsList, isFetching } = useFetchJobs();
+  const { jobsList, isFetching, error } = useFetchJobs();
 
   // Shorten jobList for Home Page
   const recentJobs = [...jobsList].reverse().slice(0, 3);
@@ -30,6 +30,18 @@ const JobListings = ({ onHomePage = false }: JobListingsProps) => {
               aria-label="Loading Spinner"
               data-testid="loader"
             />
+          ) : error ? (
+            <p className="text-center text-red-700" role="alert">
+              {error === 'request'
+                ? 'Unable to load jobs. Check your connection and try again.'
+                : error === 'invalid-data'
+                  ? 'Job data is invalid and could not be displayed.'
+                  : 'An unexpected error occurred while loading jobs.'}
+            </p>
+          ) : displayJobs.length === 0 ? (
+            <p className="text-center text-gray-700">
+              No jobs are available yet.
+            </p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
               {displayJobs.map(

@@ -72,8 +72,12 @@ const JobFormFields = ({
         },
       };
 
-      await addJob(newJob);
-      navigate('/jobs');
+      try {
+        await addJob(newJob);
+        navigate('/jobs');
+      } catch {
+        return;
+      }
     } else if (jobId) {
       const updatedJob: Partial<Job> = {
         id: jobId,
@@ -90,8 +94,12 @@ const JobFormFields = ({
         },
       };
 
-      await editJob(updatedJob, jobId);
-      navigate(`/jobs/${jobId}`);
+      try {
+        await editJob(updatedJob, jobId);
+        navigate(`/jobs/${jobId}`);
+      } catch {
+        return;
+      }
     }
   };
 
