@@ -12,7 +12,7 @@ const JobListings = ({ onHomePage = false }: JobListingsProps) => {
   const { jobsList, isFetching, error } = useFetchJobs();
 
   // Shorten jobList for Home Page
-  const recentJobs = [...jobsList].reverse().slice(0, 3);
+  const recentJobs = jobsList.slice(0, 3);
   const displayJobs = onHomePage ? recentJobs : jobsList;
 
   return (
