@@ -11,6 +11,8 @@ import Layout from './Layout';
 import HomePage from './pages/HomePage';
 import JobsPage from './pages/JobsPage';
 import AddJobPage from './pages/AddJobPage';
+import LoginPage from './pages/LoginPage';
+import AuthGate from './components/AuthGate';
 import JobDetails from './components/layouts/JobDetails';
 import JobForm from './components/layouts/JobForm';
 import NotFoundPage from './pages/NotFoundPage';
@@ -119,9 +121,14 @@ const App = () => {
         <Route path="/" element={<Layout />}>
           <Route path="" element={<HomePage />} />
           <Route path="jobs" element={<JobsPage />} />
+          <Route path="login" element={<LoginPage />} />
           <Route
             path="add-job"
-            element={<AddJobPage addJob={addJob} editJob={editJob} />}
+            element={
+              <AuthGate>
+                <AddJobPage addJob={addJob} editJob={editJob} />
+              </AuthGate>
+            }
           />
           <Route
             path="jobs/:id"
@@ -130,7 +137,9 @@ const App = () => {
           <Route
             path="/edit-job/:id"
             element={
-              <JobForm addJob={addJob} toEdit={true} editJob={editJob} />
+              <AuthGate>
+                <JobForm addJob={addJob} toEdit={true} editJob={editJob} />
+              </AuthGate>
             }
           />
           <Route path="*" element={<NotFoundPage />} />
