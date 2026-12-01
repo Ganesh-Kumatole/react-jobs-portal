@@ -1,11 +1,42 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'react-toastify';
 import { useAuth } from '../contexts/useAuth';
 
 type AuthMode = 'sign-in' | 'sign-up';
 
+function getPostLoginPath(state: unknown): string {
+  if (typeof state !== 'object' || state === null || !('from' in state)) {
+    return '/jobs';
+  }
+
+  const from = state.from;
+  if (
+    typeof from !== 'object' ||
+    from === null ||
+    !('pathname' in from) ||
+    typeof from.pathname !== 'string'
+  ) {
+    return '/jobs';
+  }
+
+  const pathname = from.pathname;
+  if (
+    !pathname.startsWith('/') ||
+    pathname.startsWith('//') ||
+    pathname === '/login'
+  ) {
+    return '/jobs';
+  }
+
+  const search =
+    'search' in from && typeof from.search === 'string' ? from.search : '';
+  const hash = 'hash' in from && typeof from.hash === 'string' ? from.hash : '';
+  return `${pathname}${search}${hash}`;
+}
+
 const LoginPage = () => {
+  const location = useLocation();
   const navigate = useNavigate();
   const { signInWithPassword, signUp } = useAuth();
   const [mode, setMode] = useState<AuthMode>('sign-in');
@@ -54,7 +85,7 @@ const LoginPage = () => {
         }
       }
 
-      navigate('/jobs');
+      navigate(getPostLoginPath(location.state), { replace: true });
     } catch (error: unknown) {
       console.error(error);
       toast.error('Authentication failed. Please try again.');

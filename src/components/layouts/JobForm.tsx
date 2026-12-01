@@ -4,6 +4,7 @@ import { ClipLoader } from 'react-spinners';
 import useFetchJob from '../../hooks/useFetchJob';
 import { salaryLabelSchema, salaryLabels } from '../../lib/schemas';
 import type { Job, JobType, NewJob, SalaryLabel } from '../../types/job';
+import { useAuth } from '../../contexts/useAuth';
 
 export interface JobFormProps {
   addJob: (newJob: NewJob) => Promise<void>;
@@ -300,7 +301,9 @@ const JobFormFields = ({
 
 const JobForm = ({ addJob, editJob, toEdit = false }: JobFormProps) => {
   const { id } = useParams<{ id: string }>();
-  const { job, isFetching } = useFetchJob(toEdit ? id : undefined);
+  const { user } = useAuth();
+  const { job, isFetching, error } = useFetchJob(toEdit ? id : undefined);
+  const isOwner = Boolean(job && user && job.authorId === user.id);
 
   return (
     <section className="bg-indigo-50">
@@ -316,6 +319,22 @@ const JobForm = ({ addJob, editJob, toEdit = false }: JobFormProps) => {
                 data-testid="loader"
               />
             </div>
+          ) : toEdit && error ? (
+            <p className="text-center text-red-700" role="alert">
+              {error === 'request'
+                ? 'Unable to load this job. Check your connection and try again.'
+                : error === 'invalid-data'
+                  ? 'This job contains invalid data and cannot be edited.'
+                  : 'An unexpected error occurred while loading this job.'}
+            </p>
+          ) : toEdit && !job ? (
+            <p className="text-center text-gray-700" role="status">
+              This job could not be found.
+            </p>
+          ) : toEdit && !isOwner ? (
+            <p className="text-center text-red-700" role="alert">
+              Only the job author can edit this listing.
+            </p>
           ) : (
             <JobFormFields
               key={job?.id ?? 'new-job'}

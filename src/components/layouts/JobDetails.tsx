@@ -2,6 +2,7 @@ import { useParams, useNavigate, Link } from 'react-router';
 import { ClipLoader } from 'react-spinners';
 import useFetchJob from '../../hooks/useFetchJob';
 import { FaArrowLeft, FaLocationDot } from 'react-icons/fa6';
+import { useAuth } from '../../contexts/useAuth';
 
 export interface JobDetailsProps {
   deleteJob: (id: string) => Promise<void>;
@@ -10,8 +11,10 @@ export interface JobDetailsProps {
 const JobDetails = ({ deleteJob }: JobDetailsProps) => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
 
   const { job, isFetching, error } = useFetchJob(id);
+  const isOwner = Boolean(job && user && job.authorId === user.id);
 
   const handleDelete = async () => {
     if (!window.confirm('Delete it Permanently?')) return;
@@ -118,23 +121,32 @@ const JobDetails = ({ deleteJob }: JobDetailsProps) => {
                     </p>
                   </div>
 
-                  {/* <!-- Manage --> */}
-                  <div className="bg-white p-6 rounded-lg shadow-md mt-6">
-                    <h3 className="text-xl font-bold mb-6">Manage Job</h3>
-                    <Link
-                      to={`/edit-job/${job.id}`}
-                      className="bg-indigo-500 hover:bg-indigo-600 text-white text-center font-bold py-2 px-4 rounded-full w-full focus:outline-none focus:shadow-outline mt-4 block hover:cursor-pointer"
-                    >
-                      Edit Job
-                    </Link>
-                    <button
-                      className="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-full w-full focus:outline-none focus:shadow-outline mt-4 block hover:cursor-pointer"
-                      onClick={handleDelete}
-                      type="button"
-                    >
-                      Delete Job
-                    </button>
-                  </div>
+                  {authLoading ? (
+                    <p className="mt-6 text-center" role="status">
+                      Checking job permissions…
+                    </p>
+                  ) : isOwner ? (
+                    <div className="bg-white p-6 rounded-lg shadow-md mt-6">
+                      <h3 className="text-xl font-bold mb-6">Manage Job</h3>
+                      <Link
+                        to={`/edit-job/${job.id}`}
+                        className="bg-indigo-500 hover:bg-indigo-600 text-white text-center font-bold py-2 px-4 rounded-full w-full focus:outline-none focus:shadow-outline mt-4 block hover:cursor-pointer"
+                      >
+                        Edit Job
+                      </Link>
+                      <button
+                        className="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-full w-full focus:outline-none focus:shadow-outline mt-4 block hover:cursor-pointer"
+                        onClick={handleDelete}
+                        type="button"
+                      >
+                        Delete Job
+                      </button>
+                    </div>
+                  ) : user ? (
+                    <p className="mt-6 text-center text-gray-700" role="status">
+                      Only the job author can manage this listing.
+                    </p>
+                  ) : null}
                 </aside>
               </>
             )}
