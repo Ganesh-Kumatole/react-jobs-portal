@@ -14,7 +14,7 @@ export class JobNotFoundError extends Error {
 
 export class JobWriteDeniedError extends Error {
   constructor() {
-    super('Job changes are disabled until authenticated access is available.');
+    super('You do not have permission to change this job.');
     this.name = 'JobWriteDeniedError';
   }
 }

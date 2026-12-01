@@ -60,7 +60,7 @@ export const jobSchema = z.object({
   location: z.string().min(2, 'Location must be at least 2 characters long'),
   salary: salaryLabelSchema,
   company: companySchema,
-  authorId: z.string().optional(),
+  authorId: z.string(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
 });

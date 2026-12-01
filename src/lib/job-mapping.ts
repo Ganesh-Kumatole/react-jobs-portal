@@ -16,6 +16,10 @@ export interface SupabaseJobPayload {
   website_url: string | null;
 }
 
+export interface SupabaseJobInsertPayload extends SupabaseJobPayload {
+  author_id: string;
+}
+
 export function supabaseRowToJob(row: unknown): Job {
   const parsedRow = supabaseJobRowSchema.parse(row);
 
@@ -55,5 +59,15 @@ export function newJobToSupabasePayload(job: NewJob): SupabaseJobPayload {
     contact_email: parsedJob.company.contactEmail,
     contact_phone: parsedJob.company.contactPhone || null,
     website_url: parsedJob.company.websiteUrl || null,
+  };
+}
+
+export function newJobToSupabaseInsertPayload(
+  job: NewJob,
+  authorId: string,
+): SupabaseJobInsertPayload {
+  return {
+    ...newJobToSupabasePayload(job),
+    author_id: authorId,
   };
 }

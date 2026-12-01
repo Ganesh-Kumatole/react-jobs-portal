@@ -19,9 +19,11 @@ import NotFoundPage from './pages/NotFoundPage';
 import type { Job, NewJob } from './types/job';
 import { newJobSchema } from './lib/schemas';
 import {
+  newJobToSupabaseInsertPayload,
   newJobToSupabasePayload,
 } from './lib/job-mapping';
 import { supabase } from './lib/supabase';
+import { useAuth } from './contexts/useAuth';
 import {
   JobNotFoundError,
   JobWriteDeniedError,
@@ -30,6 +32,8 @@ import {
 import 'react-toastify/dist/ReactToastify.css';
 
 const App = () => {
+  const { user } = useAuth();
+
   function reportWriteError(action: string, error: unknown): void {
     console.error(error);
 
@@ -37,12 +41,11 @@ const App = () => {
       toast.error('The job details are invalid and could not be saved.');
     } else if (error instanceof JobNotFoundError) {
       toast.error(error.message);
-    } else if (
-      error instanceof JobWriteDeniedError ||
-      isRowLevelSecurityError(error)
-    ) {
+    } else if (error instanceof JobWriteDeniedError) {
+      toast.error(error.message);
+    } else if (isRowLevelSecurityError(error)) {
       toast.error(
-        'Job changes are disabled until authenticated access is available.',
+        'The database denied this job change. Check the table privileges and row-level security policies.',
       );
     } else {
       toast.error(`${action} failed. Please try again.`);
@@ -51,7 +54,8 @@ const App = () => {
 
   async function addJob(newJob: NewJob): Promise<void> {
     try {
-      const payload = newJobToSupabasePayload(newJob);
+      if (!user) throw new JobWriteDeniedError();
+      const payload = newJobToSupabaseInsertPayload(newJob, user.id);
       const { error } = await supabase.from('jobs').insert(payload);
       if (error) throw error;
       toast.success('New Job added successfully...');
